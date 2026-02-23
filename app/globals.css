@@ -42,23 +42,32 @@
   --foreground: #ffffff;
   --card: #050505;
   --card-foreground: #ffffff;
-  --popover: #000000;
-  --popover-foreground: #ffffff;
   --primary: #ffffff;
   --primary-foreground: #000000;
   --secondary: #111111;
   --secondary-foreground: #ffffff;
   --muted: #111111;
   --muted-foreground: #888888;
-  --accent: #111111;
-  --accent-foreground: #ffffff;
-  --destructive: #ff0000;
-  --destructive-foreground: #ffffff;
+  --accent: #ffffff;
+  --accent-foreground: #000000;
   --border: #222222;
   --input: #111111;
   --ring: #ffffff;
   --radius: 0rem;
-  /* Sharp corners for professional look */
+}
+
+@keyframes mesh {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
 }
 
 @layer base {
@@ -70,6 +79,13 @@
     @apply bg-background text-foreground;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
+}
+
+.mesh-bg {
+  background: radial-gradient(circle at 50% 50%, rgba(112, 0, 255, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 100% 0%, rgba(0, 242, 255, 0.05) 0%, transparent 50%);
+  background-size: 200% 200%;
+  animation: mesh 15s ease infinite;
 }
 
 .glass {
@@ -96,4 +112,18 @@
 .neon-border:hover {
   border-color: rgba(255, 255, 255, 0.5);
   box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+}
+
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer 2s infinite;
 }

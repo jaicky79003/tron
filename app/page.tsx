@@ -120,78 +120,84 @@ export default function Home() {
     navigator.clipboard.writeText(text);
     toast.success("Copied to terminal.");
   };
-
   return (
-    <div className="min-h-screen bg-background text-foreground bg-grid flex flex-col items-center">
-      <Toaster position="bottom-right" richColors />
+    <div className="min-h-screen bg-black text-white font-sans selection:bg-white selection:text-black overflow-x-hidden">
+      <Toaster theme="dark" position="top-center" expand={false} richColors />
 
-      {/* Cinematic Header */}
+      {/* Futuristic Background Layers */}
+      <div className="fixed inset-0 bg-grid bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none opacity-20" />
+      <div className="fixed inset-0 bg-gradient-to-t from-black via-transparent to-transparent pointer-events-none" />
+
+      {/* Navigation */}
       <nav className="fixed top-0 w-full z-50 border-b border-white/10 bg-black/50 backdrop-blur-xl">
         <div className="container mx-auto px-8 h-20 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="h-8 w-8 bg-white flex items-center justify-center rounded-sm">
-              <Zap className="text-black h-5 w-5 fill-current" />
+          <div className="flex items-center gap-3 group cursor-pointer">
+            <div className="h-8 w-8 bg-white flex items-center justify-center rounded-none rotate-45 group-hover:rotate-90 transition-transform duration-500">
+              <Zap className="text-black h-5 w-5 -rotate-45 group-hover:-rotate-90 transition-transform duration-500 fill-current" />
             </div>
-            <span className="text-2xl font-black tracking-[0.2em] uppercase">TronEnergy</span>
+            <span className="text-2xl font-black tracking-[0.2em] uppercase ml-2">TronEnergy</span>
           </div>
-          <div className="hidden md:flex items-center gap-8 text-[10px] uppercase tracking-[0.3em] font-bold text-muted-foreground">
-            <span className="hover:text-white cursor-pointer transition-colors">Protocol</span>
-            <span className="hover:text-white cursor-pointer transition-colors">Security</span>
-            <span className="hover:text-white cursor-pointer transition-colors">Network Status: <span className="text-green-500">Optimal</span></span>
+          <div className="hidden md:flex items-center gap-10">
+            {["Protocol", "Security"].map((item) => (
+              <a key={item} href="#" className="text-[10px] font-black uppercase tracking-[0.4em] text-white/40 hover:text-white transition-colors">{item}</a>
+            ))}
+            <div className="flex items-center gap-3 px-4 py-2 border border-white/10 bg-white/5">
+              <div className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Network Status: Optimal</span>
+            </div>
           </div>
         </div>
       </nav>
 
-      <main className="container mx-auto px-8 pt-44 pb-32 max-w-6xl">
-        <div className="grid lg:grid-cols-12 gap-20 items-start">
-
-          {/* Left: Branding & Intent */}
+      <main className="container mx-auto px-8 pt-40 pb-32 relative z-10">
+        <div className="grid lg:grid-cols-12 gap-16 items-start">
+          {/* Hero Section */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="lg:col-span-5 space-y-10"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="lg:col-span-5 space-y-12"
           >
-            <div className="p-[1px] bg-gradient-to-r from-white/20 to-transparent w-fit">
-              <div className="px-4 py-1 bg-black text-[10px] font-bold tracking-[0.2em] uppercase">
-                Enterprise Energy Delegation
+            <div className="space-y-6">
+              <div className="inline-flex items-center gap-3 px-4 py-1.5 border border-white/10 bg-white/5 backdrop-blur-md">
+                <div className="h-1 w-1 bg-primary" />
+                <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white/60">Enterprise Energy Delegation</span>
               </div>
+              <h1 className="text-7xl md:text-8xl font-black tracking-tighter leading-[0.85] uppercase">
+                Fuel the <br />
+                <span className="text-white/20">Blockchain</span>
+              </h1>
+              <p className="text-lg text-muted-foreground font-medium leading-relaxed max-w-md">
+                High-performance energy infrastructure for TRON power-users. Reduce transaction overhead by up to 92% with industrial-grade delegation.
+              </p>
             </div>
 
-            <h1 className="text-6xl lg:text-8xl font-black leading-[0.9] tracking-tighter">
-              FUEL THE <br /> <span className="text-muted-foreground/30">BLOCKCHAIN.</span>
-            </h1>
-
-            <p className="text-lg text-muted-foreground leading-relaxed max-w-md">
-              High-performance energy infrastructure for TRON power-users. Reduce transaction overhead by up to 92% with industrial-grade delegation.
-            </p>
-
-            <div className="flex flex-col gap-6 pt-4">
+            <div className="grid grid-cols-1 gap-6">
               {[
-                { label: "Execution Speed", value: "< 60s", icon: Rocket },
-                { label: "Protocol Security", value: "Non-Custodial", icon: Shield },
-              ].map((item, i) => (
-                <div key={i} className="flex items-center gap-4 group">
-                  <div className="h-10 w-10 border border-white/10 flex items-center justify-center group-hover:border-white/40 transition-colors">
-                    <item.icon className="h-4 w-4" />
+                { icon: <Rocket className="h-5 w-5" />, title: "Execution Speed", value: "< 60s" },
+                { icon: <Shield className="h-5 w-5" />, title: "Protocol Security", value: "Non-Custodial" }
+              ].map((stat, i) => (
+                <div key={i} className="flex items-center gap-6 p-6 border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors group">
+                  <div className="h-12 w-12 border border-white/10 flex items-center justify-center bg-black group-hover:border-white transition-colors">
+                    {stat.icon}
                   </div>
                   <div>
-                    <div className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">{item.label}</div>
-                    <div className="text-sm font-bold tracking-tight">{item.value}</div>
+                    <div className="text-[10px] uppercase font-black tracking-[0.2em] text-white/30 mb-1">{stat.title}</div>
+                    <div className="text-xl font-black tracking-tight">{stat.value}</div>
                   </div>
                 </div>
               ))}
             </div>
           </motion.div>
 
-          {/* Right: Order Interface */}
+          {/* Order Interface */}
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             className="lg:col-span-7"
           >
             <div className="relative group p-8 lg:p-12 border border-white/10 bg-white/[0.02] backdrop-blur-3xl glow-primary">
-              <div className="absolute -top-[1px] -left-[1px] w-20 h-20 border-t-2 border-l-2 border-white" />
-              <div className="absolute -bottom-[1px] -right-[1px] w-20 h-20 border-b-2 border-r-2 border-white" />
+              <div className="absolute -top-px -left-px h-20 w-[1px] bg-gradient-to-b from-white to-transparent" />
+              <div className="absolute -top-px -left-px h-[1px] w-20 bg-gradient-to-r from-white to-transparent" />
 
               <div className="space-y-12">
                 <div className="space-y-4">
@@ -449,6 +455,6 @@ export default function Home() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </div >
   );
 }
