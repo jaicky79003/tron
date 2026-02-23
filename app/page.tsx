@@ -1,65 +1,454 @@
-import Image from "next/image";
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Zap, Shield, Rocket, ArrowRight, Copy, CheckCircle2, History, RotateCcw } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Toaster, toast } from "sonner";
+import { QRCodeSVG } from "qrcode.react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+const PRESETS = [
+  { label: "Standard", energy: "65,000", value: 65000, description: "Optimized for single USDT settlement." },
+  { label: "Pro", energy: "131,000", value: 131000, description: "Built for complex multi-token operations." },
+];
+
+const DURATIONS = [
+  { label: "1 Hour", value: "1h", multiplier: 0.1 },
+  { label: "1 Day", value: "1d", multiplier: 1 },
+  { label: "30 Days", value: "30d", multiplier: 25 }, // Discounted
+];
+
+const TREASURY_ADDRESS = "TXYZTreasuryAddressExample_Futuristic";
+
+interface OrderHistory {
+  id: string;
+  energy: number;
+  duration: string;
+  address: string;
+  timestamp: number;
+  cost: string;
+}
 
 export default function Home() {
+  const [selectedPreset, setSelectedPreset] = useState<number | null>(65000);
+  const [customEnergy, setCustomEnergy] = useState<string>("");
+  const [duration, setDuration] = useState<string>("1d");
+  const [isCustom, setIsCustom] = useState(false);
+  const [address, setAddress] = useState<string>("");
+  const [showPayment, setShowPayment] = useState(false);
+  const [history, setHistory] = useState<OrderHistory[]>([]);
+
+  // Load history from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem('tron_order_history');
+    if (saved) {
+      try {
+        setHistory(JSON.parse(saved));
+      } catch (e) {
+        console.error("Failed to parse history", e);
+      }
+    }
+  }, []);
+
+  // Save history to localStorage
+  const saveToHistory = (newOrder: OrderHistory) => {
+    const updated = [newOrder, ...history].slice(0, 10);
+    setHistory(updated);
+    localStorage.setItem('tron_order_history', JSON.stringify(updated));
+  };
+
+  const getActiveEnergy = () => {
+    return isCustom ? (parseInt(customEnergy) || 0) : (selectedPreset || 0);
+  };
+
+  const calculateTrx = () => {
+    const energy = getActiveEnergy();
+    const durationObj = DURATIONS.find(d => d.value === duration);
+    const multiplier = durationObj ? durationObj.multiplier : 1;
+    // Base rate: 1 TRX per 32,000 energy per day
+    return ((energy / 32000) * multiplier).toFixed(2);
+  };
+
+  const calculateSavings = () => {
+    const energy = getActiveEnergy();
+    const durationObj = DURATIONS.find(d => d.value === duration);
+    const multiplier = durationObj ? durationObj.multiplier : 1;
+
+    // Standard TRON burn rate: ~1 TRX per 4,760 energy (approx 0.00021 TRX per energy)
+    // 65,000 energy costs ~13.65 TRX via burning
+    const burnCost = (energy / 4760) * (duration === '1h' ? 1 : (duration === '30d' ? 30 : 1));
+    const ourCost = parseFloat(calculateTrx());
+    const savings = burnCost - ourCost;
+    return savings > 0 ? savings.toFixed(2) : "0.00";
+  };
+
+  const reOrder = (item: OrderHistory) => {
+    setIsCustom(true);
+    setCustomEnergy(item.energy.toString());
+    setDuration(item.duration);
+    setAddress(item.address);
+    toast.success(`Protocol configured for ${item.energy.toLocaleString()} energy.`);
+  };
+
+  const handleOrder = () => {
+    const energy = getActiveEnergy();
+    if (energy <= 0) {
+      toast.error("Valid energy amount required.");
+      return;
+    }
+    if (!address || !address.startsWith('T')) {
+      toast.error("Valid TRON address required.");
+      return;
+    }
+    const newOrder: OrderHistory = {
+      id: Math.random().toString(36).substr(2, 9).toUpperCase(),
+      energy,
+      duration,
+      address,
+      timestamp: Date.now(),
+      cost: calculateTrx(),
+    };
+    saveToHistory(newOrder);
+    setShowPayment(true);
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success("Copied to terminal.");
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen bg-background text-foreground bg-grid flex flex-col items-center">
+      <Toaster position="bottom-right" richColors />
+
+      {/* Cinematic Header */}
+      <nav className="fixed top-0 w-full z-50 border-b border-white/10 bg-black/50 backdrop-blur-xl">
+        <div className="container mx-auto px-8 h-20 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="h-8 w-8 bg-white flex items-center justify-center rounded-sm">
+              <Zap className="text-black h-5 w-5 fill-current" />
+            </div>
+            <span className="text-2xl font-black tracking-[0.2em] uppercase">TronEnergy</span>
+          </div>
+          <div className="hidden md:flex items-center gap-8 text-[10px] uppercase tracking-[0.3em] font-bold text-muted-foreground">
+            <span className="hover:text-white cursor-pointer transition-colors">Protocol</span>
+            <span className="hover:text-white cursor-pointer transition-colors">Security</span>
+            <span className="hover:text-white cursor-pointer transition-colors">Network Status: <span className="text-green-500">Optimal</span></span>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      </nav>
+
+      <main className="container mx-auto px-8 pt-44 pb-32 max-w-6xl">
+        <div className="grid lg:grid-cols-12 gap-20 items-start">
+
+          {/* Left: Branding & Intent */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="lg:col-span-5 space-y-10"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <div className="p-[1px] bg-gradient-to-r from-white/20 to-transparent w-fit">
+              <div className="px-4 py-1 bg-black text-[10px] font-bold tracking-[0.2em] uppercase">
+                Enterprise Energy Delegation
+              </div>
+            </div>
+
+            <h1 className="text-6xl lg:text-8xl font-black leading-[0.9] tracking-tighter">
+              FUEL THE <br /> <span className="text-muted-foreground/30">BLOCKCHAIN.</span>
+            </h1>
+
+            <p className="text-lg text-muted-foreground leading-relaxed max-w-md">
+              High-performance energy infrastructure for TRON power-users. Reduce transaction overhead by up to 92% with industrial-grade delegation.
+            </p>
+
+            <div className="flex flex-col gap-6 pt-4">
+              {[
+                { label: "Execution Speed", value: "< 60s", icon: Rocket },
+                { label: "Protocol Security", value: "Non-Custodial", icon: Shield },
+              ].map((item, i) => (
+                <div key={i} className="flex items-center gap-4 group">
+                  <div className="h-10 w-10 border border-white/10 flex items-center justify-center group-hover:border-white/40 transition-colors">
+                    <item.icon className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <div className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">{item.label}</div>
+                    <div className="text-sm font-bold tracking-tight">{item.value}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* Right: Order Interface */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="lg:col-span-7"
           >
-            Documentation
-          </a>
+            <div className="relative group p-8 lg:p-12 border border-white/10 bg-white/[0.02] backdrop-blur-3xl glow-primary">
+              <div className="absolute -top-[1px] -left-[1px] w-20 h-20 border-t-2 border-l-2 border-white" />
+              <div className="absolute -bottom-[1px] -right-[1px] w-20 h-20 border-b-2 border-r-2 border-white" />
+
+              <div className="space-y-12">
+                <div className="space-y-4">
+                  <div className="flex justify-between items-end">
+                    <div className="text-[10px] uppercase font-black tracking-[0.4em] text-muted-foreground">Requirements</div>
+                    <div className="flex gap-4">
+                      <button
+                        onClick={() => setIsCustom(false)}
+                        className={`text-[10px] font-black uppercase tracking-[0.2em] transition-colors ${!isCustom ? "text-white" : "text-white/20 hover:text-white/40"}`}
+                      >
+                        Presets
+                      </button>
+                      <button
+                        onClick={() => setIsCustom(true)}
+                        className={`text-[10px] font-black uppercase tracking-[0.2em] transition-colors ${isCustom ? "text-white" : "text-white/20 hover:text-white/40"}`}
+                      >
+                        Custom
+                      </button>
+                    </div>
+                  </div>
+
+                  <AnimatePresence mode="wait">
+                    {!isCustom ? (
+                      <motion.div
+                        key="presets"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                      >
+                        {PRESETS.map((preset, idx) => (
+                          <div
+                            key={idx}
+                            onClick={() => setSelectedPreset(preset.value)}
+                            className={`p-6 border cursor-pointer transition-all duration-500 ${selectedPreset === preset.value
+                              ? "bg-white text-black border-white"
+                              : "border-white/10 hover:border-white/30"
+                              }`}
+                          >
+                            <div className="flex justify-between items-center mb-6">
+                              <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${selectedPreset === preset.value ? "text-black" : "text-muted-foreground"}`}>{preset.label}</span>
+                              <Zap className={`h-4 w-4 ${selectedPreset === preset.value ? "text-black" : "text-white"}`} />
+                            </div>
+                            <div className="text-3xl font-black tracking-tighter mb-1">{preset.energy}</div>
+                            <div className={`text-[10px] font-bold leading-relaxed ${selectedPreset === preset.value ? "text-black/60" : "text-muted-foreground"}`}>{preset.description}</div>
+                          </div>
+                        ))}
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="custom"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="space-y-4"
+                      >
+                        <div className="relative">
+                          <Input
+                            type="number"
+                            placeholder="ENTER CUSTOM ENERGY AMOUNT"
+                            className="h-20 bg-white/[0.03] border-white/10 rounded-none text-2xl px-8 font-black tracking-tighter focus:border-white transition-all placeholder:text-white/5"
+                            value={customEnergy}
+                            onChange={(e) => setCustomEnergy(e.target.value)}
+                          />
+                          <div className="absolute right-8 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase tracking-[0.2em] text-white/20 pointer-events-none">Units</div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  <div className="pt-6 space-y-4">
+                    <div className="text-[10px] uppercase font-black tracking-[0.4em] text-muted-foreground">Delegation Period</div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {DURATIONS.map((d) => (
+                        <button
+                          key={d.value}
+                          onClick={() => setDuration(d.value)}
+                          className={`h-12 text-[10px] font-black uppercase tracking-[0.2em] border transition-all ${duration === d.value ? "bg-white text-black border-white" : "border-white/10 hover:border-white/30 text-white/50"
+                            }`}
+                        >
+                          {d.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="text-[10px] uppercase font-black tracking-[0.4em] text-muted-foreground">Receiver Terminal</div>
+                  <div className="relative">
+                    <Input
+                      placeholder="ENTER TRON ADDRESS (T...)"
+                      className="h-16 bg-white/[0.03] border-white/10 rounded-none text-lg px-8 font-mono tracking-wider focus:border-white transition-all uppercase placeholder:text-white/10"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-white/10 flex justify-between items-end">
+                  <div className="space-y-1">
+                    <div className="text-[10px] uppercase font-black tracking-[0.2em] text-muted-foreground">Calculated Cost</div>
+                    <div className="text-4xl font-black tracking-tighter text-white">{calculateTrx()} TRX</div>
+                  </div>
+                  <div className="text-right space-y-1">
+                    <div className="text-[10px] uppercase font-black tracking-[0.2em] text-emerald-500/50">Est. Savings</div>
+                    <div className="text-xl font-black tracking-tighter text-emerald-500">-{calculateSavings()} TRX</div>
+                  </div>
+                </div>
+
+                <Button
+                  className="w-full h-20 bg-white hover:bg-white/90 text-black text-xl font-black uppercase tracking-[0.2em] rounded-none group overflow-hidden relative"
+                  onClick={handleOrder}
+                >
+                  <span className="relative z-10 flex items-center gap-4">
+                    Initialize Protocol
+                    <ArrowRight className="h-6 w-6 group-hover:translate-x-2 transition-transform" />
+                  </span>
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/50 to-transparent -translate-x-full group-hover:animate-shimmer" />
+                </Button>
+              </div>
+            </div>
+          </motion.div>
         </div>
+
+        {/* Order History Terminal */}
+        <AnimatePresence>
+          {history.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 50 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-24 border-t border-white/10 pt-16"
+            >
+              <div className="flex items-center gap-4 mb-8">
+                <History className="h-5 w-5 text-white/40" />
+                <div className="text-[10px] uppercase font-black tracking-[0.4em] text-white/40">Recent Protocol Uplinks</div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-[1px] bg-white/10 border border-white/10 overflow-hidden">
+                {history.map((item) => (
+                  <div
+                    key={item.id}
+                    className="group relative bg-black p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:bg-white/[0.02] transition-colors"
+                  >
+                    <div className="flex flex-col md:flex-row md:items-center gap-8">
+                      <div className="space-y-1 min-w-[120px]">
+                        <div className="text-[10px] uppercase font-black text-white/30 tracking-widest font-mono">Order ID</div>
+                        <div className="text-sm font-black font-mono text-white/80">#{item.id}</div>
+                      </div>
+                      <div className="space-y-1 min-w-[150px]">
+                        <div className="text-[10px] uppercase font-black text-white/30 tracking-widest font-mono">Receiver Address</div>
+                        <div className="text-sm font-black font-mono text-white/80 truncate max-w-[180px]">{item.address}</div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="text-[10px] uppercase font-black text-white/30 tracking-widest font-mono">Energy / Period</div>
+                        <div className="text-sm font-black font-mono text-white/80">
+                          {item.energy.toLocaleString()} <span className="text-white/20">/</span> {DURATIONS.find(d => d.value === item.duration)?.label}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-8">
+                      <div className="text-right space-y-1">
+                        <div className="text-[10px] uppercase font-black text-white/30 tracking-widest font-mono">Total Cost</div>
+                        <div className="text-sm font-black font-mono text-white">{item.cost} TRX</div>
+                      </div>
+                      <button
+                        onClick={() => reOrder(item)}
+                        className="h-10 w-10 border border-white/10 flex items-center justify-center hover:bg-white hover:text-black transition-all group/btn"
+                        title="Re-Order Protocol"
+                      >
+                        <RotateCcw className="h-4 w-4 group-hover/btn:rotate-180 transition-transform duration-500" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
+
+      {/* Futuristic Payment Modal */}
+      <Dialog open={showPayment} onOpenChange={setShowPayment}>
+        <DialogContent className="p-0 border-none bg-transparent sm:max-w-xl outline-none shadow-none">
+          <div className="relative p-10 bg-black border border-white/20 glow-primary overflow-hidden">
+            <div className="absolute top-0 right-0 p-8">
+              <Zap className="text-white/5 h-40 w-40" />
+            </div>
+
+            <DialogHeader className="relative z-10 mb-10">
+              <div className="flex items-center gap-4 mb-4">
+                <div className="h-6 w-6 border border-white flex items-center justify-center">
+                  <div className="h-2 w-2 bg-white animate-pulse" />
+                </div>
+                <DialogTitle className="text-3xl font-black uppercase tracking-tighter">Secure Uplink</DialogTitle>
+              </div>
+              <DialogDescription className="text-muted-foreground text-left max-w-sm">
+                Transfer detected amount to establish energy delegation. Funds are processed via automated smart-contract layer.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="relative z-10 flex flex-col md:flex-row gap-10 items-center">
+              <div className="bg-white p-4 shrink-0 shadow-[0_0_50px_rgba(255,255,255,0.1)]">
+                <QRCodeSVG
+                  value={`tron:${TREASURY_ADDRESS}?amount=${calculateTrx()}`}
+                  size={180}
+                  level="H"
+                />
+              </div>
+
+              <div className="space-y-8 w-full">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <div className="text-[10px] uppercase font-black text-white/30 tracking-widest mb-1 font-mono">Amount TRX</div>
+                    <div className="text-2xl font-black tracking-tighter text-white">{calculateTrx()}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] uppercase font-black text-white/30 tracking-widest mb-1 font-mono">Net Energy</div>
+                    <div className="text-2xl font-black tracking-tighter text-white">{getActiveEnergy().toLocaleString()}</div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-4">
+                  <div>
+                    <div className="text-[10px] uppercase font-black text-white/30 tracking-widest mb-1 font-mono">Period</div>
+                    <div className="text-xl font-black tracking-tighter text-white uppercase">{DURATIONS.find(d => d.value === duration)?.label}</div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center text-[10px] uppercase font-black text-white/30 tracking-widest mb-1 font-mono">
+                    <span>Treasury Node</span>
+                    <span className="text-white">Active</span>
+                  </div>
+                  <div
+                    className="p-4 bg-white/5 border border-white/10 flex items-center justify-between group cursor-pointer hover:bg-white/10 transition-colors"
+                    onClick={() => copyToClipboard(TREASURY_ADDRESS)}
+                  >
+                    <span className="text-[10px] font-mono break-all text-white/70 max-w-[200px]">{TREASURY_ADDRESS}</span>
+                    <Copy className="h-4 w-4 text-white/30 group-hover:text-white transition-colors" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-12 pt-8 border-t border-white/10 relative z-10">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="h-2 w-2 rounded-full bg-green-500 animate-ping" />
+                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-green-500">Monitoring Network Activity...</span>
+                </div>
+                <CheckCircle2 className="h-5 w-5 text-white/10" />
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
