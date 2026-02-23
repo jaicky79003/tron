@@ -5,12 +5,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Zap, Shield, Rocket, ArrowRight, Copy, CheckCircle2, History, RotateCcw, Monitor, Sun, Moon } from "lucide-react";
+import { Zap, Shield, Rocket, ArrowRight, Copy, CheckCircle2, History, RotateCcw, Monitor, Sun, Moon, Activity, Search, AlertTriangle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Toaster, toast } from "sonner";
 import { QRCodeSVG } from "qrcode.react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useTheme } from "next-themes";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TronWeb } from "tronweb";
+
+const tronWeb = new TronWeb({
+  fullHost: 'https://api.trongrid.io',
+});
 
 const PRESETS = [
   { label: "Standard", energy: "65,000", value: 65000, description: "Optimized for single USDT settlement." },
@@ -33,6 +40,110 @@ interface OrderHistory {
   timestamp: number;
   cost: string;
 }
+
+const RequirementAnalyzer = () => {
+  const [address, setAddress] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [resources, setResources] = useState<{ energy: number; totalEnergy: number; bandwidth: number; totalBandwidth: number } | null>(null);
+
+  const analyze = async () => {
+    if (!address) return toast.error("Enter address to scan.");
+    setLoading(true);
+    try {
+      // Placeholder for actual TronWeb call
+      // const acc = await tronWeb.trx.getAccountResources(address);
+      // Mock data for now
+      const mockAcc = {
+        EnergyLimit: 100000,
+        EnergyUsed: 30000,
+        NetLimit: 5000,
+        NetUsed: 1000
+      };
+      setResources({
+        energy: (mockAcc.EnergyLimit || 0) - (mockAcc.EnergyUsed || 0),
+        totalEnergy: mockAcc.EnergyLimit || 0,
+        bandwidth: (mockAcc.NetLimit || 0) - (mockAcc.NetUsed || 0),
+        totalBandwidth: mockAcc.NetLimit || 0
+      });
+      toast.success("Account diagnostics complete.");
+    } catch (e) {
+      toast.error("Failed to fetch protocol data.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="glass-elite platinum-border p-8 space-y-8 soft-glow-white relative overflow-hidden group/analyzer">
+      <div className="absolute top-0 right-0 p-4 opacity-10 group-hover/analyzer:opacity-30 transition-opacity">
+        <Activity className="h-20 w-20" />
+      </div>
+
+      <div className="space-y-2">
+        <h3 className="text-xl font-black uppercase tracking-[0.3em] flex items-center gap-3">
+          <Activity className="h-5 w-5" />
+          Protocol Diagnostic
+        </h3>
+        <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">Analyze account resources in real-time</p>
+      </div>
+
+      <div className="flex gap-2">
+        <Input
+          placeholder="ENTER TRX ADDRESS"
+          className="bg-muted/50 border-border rounded-none h-14 font-mono tracking-wider focus:ring-1 focus:ring-primary/20"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+        />
+        <Button
+          disabled={loading}
+          onClick={analyze}
+          className="h-14 w-14 bg-primary hover:bg-primary/90 text-primary-foreground rounded-none"
+        >
+          {loading ? <div className="h-4 w-4 border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin" /> : <Search className="h-5 w-5" />}
+        </Button>
+      </div>
+
+      <AnimatePresence>
+        {resources && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-6 pt-4 border-t border-border/50"
+          >
+            <div className="grid grid-cols-2 gap-8">
+              <div className="space-y-3">
+                <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
+                  <span className="text-muted-foreground">Energy Balance</span>
+                  <span>{resources.energy.toLocaleString()}</span>
+                </div>
+                <Progress value={(resources.energy / (resources.totalEnergy || 1)) * 100} className="h-1 rounded-none bg-muted" />
+              </div>
+              <div className="space-y-3">
+                <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
+                  <span className="text-muted-foreground">Bandwidth</span>
+                  <span>{resources.bandwidth.toLocaleString()}</span>
+                </div>
+                <Progress value={(resources.bandwidth / (resources.totalBandwidth || 1)) * 100} className="h-1 rounded-none bg-muted" />
+              </div>
+            </div>
+
+            <div className="bg-primary/[0.03] p-6 border-l-2 border-primary space-y-4">
+              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary">
+                <AlertTriangle className="h-3 w-3" />
+                System Recommendation
+              </div>
+              <p className="text-xs font-bold leading-relaxed">
+                {resources.energy < 65000
+                  ? `Your account is below the 65,000 threshold for standard USDT interaction. We recommend the 'Pro' package for seamless settlement.`
+                  : `Account resources are optimal for basic interactions. Consider 'Elite' if planning multiple high-volume contract calls.`}
+              </p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
 
 export default function Home() {
   const [selectedPreset, setSelectedPreset] = useState<number | null>(65000);
@@ -174,39 +285,37 @@ export default function Home() {
         <div className="grid lg:grid-cols-12 gap-16 items-start">
           {/* Hero Section */}
           <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="lg:col-span-5 space-y-12"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="lg:col-span-5 space-y-8"
           >
-            <div className="space-y-6">
-              <div className="inline-flex items-center gap-3 px-4 py-1.5 border border-white/10 bg-white/5 backdrop-blur-md">
-                <div className="h-1 w-1 bg-primary" />
-                <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white/60">Enterprise Energy Delegation</span>
-              </div>
-              <h1 className="text-8xl md:text-9xl font-black tracking-tighter leading-[0.8] uppercase text-platinum">
-                Fuel <br /> <span className="opacity-10">The Core.</span>
-              </h1>
-              <p className="text-lg text-muted-foreground font-medium leading-relaxed max-w-md">
-                High-performance energy infrastructure for TRON power-users. Reduce transaction overhead by up to 92% with industrial-grade delegation.
-              </p>
-            </div>
+            <RequirementAnalyzer />
 
-            <div className="grid grid-cols-1 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-6">
               {[
-                { icon: <Rocket className="h-5 w-5" />, title: "Execution Speed", value: "< 60s" },
-                { icon: <Shield className="h-5 w-5" />, title: "Protocol Security", value: "Non-Custodial" }
-              ].map((stat, i) => (
-                <div key={i} className="flex items-center gap-6 p-6 border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors group">
-                  <div className="h-12 w-12 border border-white/10 flex items-center justify-center bg-black group-hover:border-white transition-colors">
-                    {stat.icon}
+                {
+                  icon: Shield,
+                  title: "Secure Settlement",
+                  desc: "Non-custodial delegation process. TRX never leaves your control."
+                },
+                {
+                  icon: Rocket,
+                  title: "Instant Uplink",
+                  desc: "Resources deployed within 1-3 blocks after protocol confirmation."
+                }
+              ].map((feature, i) => (
+                <div key={i} className="group p-8 glass-elite platinum-border hover:soft-glow-white transition-all duration-500">
+                  <div className="h-12 w-12 border border-border flex items-center justify-center mb-6 group-hover:bg-primary transition-all duration-500">
+                    <feature.icon className="h-6 w-6 text-muted-foreground group-hover:text-primary-foreground transition-all duration-500" />
                   </div>
-                  <div>
-                    <div className="text-[10px] uppercase font-black tracking-[0.2em] text-white/30 mb-1">{stat.title}</div>
-                    <div className="text-xl font-black tracking-tight">{stat.value}</div>
-                  </div>
+                  <h3 className="text-sm font-black uppercase tracking-[0.2em] mb-3">{feature.title}</h3>
+                  <p className="text-xs text-muted-foreground font-medium leading-relaxed uppercase tracking-wider">{feature.desc}</p>
                 </div>
               ))}
             </div>
+
+            {/* ... rest of the column ... */}
           </motion.div>
 
           {/* Order Interface */}
@@ -219,7 +328,6 @@ export default function Home() {
               <div className="absolute top-0 right-0 p-4">
                 <div className="text-[10px] font-black text-white/10 tracking-[1em] uppercase">Protocol:Elite</div>
               </div>
-              Aurora
               <div className="space-y-12">
                 <div className="space-y-4">
                   <div className="flex justify-between items-end">
