@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Zap, Shield, Rocket, ArrowRight, Copy, CheckCircle2, History, RotateCcw } from "lucide-react";
+import { Zap, Shield, Rocket, ArrowRight, Copy, CheckCircle2, History, RotateCcw, Monitor, Sun, Moon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Toaster, toast } from "sonner";
 import { QRCodeSVG } from "qrcode.react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useTheme } from "next-themes";
 
 const PRESETS = [
   { label: "Standard", energy: "65,000", value: 65000, description: "Optimized for single USDT settlement." },
@@ -120,30 +121,50 @@ export default function Home() {
     navigator.clipboard.writeText(text);
     toast.success("Copied to terminal.");
   };
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
+
   return (
-    <div className="min-h-screen bg-black text-white font-sans selection:bg-white selection:text-black overflow-x-hidden">
-      <Toaster theme="dark" position="top-center" expand={false} richColors />
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/30 selection:text-primary overflow-x-hidden relative">
+      <div className="fixed inset-0 noise-bg z-[1]" />
+      <Toaster theme={theme === 'dark' ? 'dark' : 'light'} position="top-center" expand={false} richColors />
 
       {/* Futuristic Background Layers */}
-      <div className="fixed inset-0 bg-grid bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none opacity-20" />
-      <div className="fixed inset-0 bg-gradient-to-t from-black via-transparent to-transparent pointer-events-none" />
+      <div className="fixed inset-0 bg-grid bg-[size:60px_60px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none opacity-[0.07] z-[2]" />
+      <div className="fixed inset-0 bg-gradient-to-t from-background via-transparent to-transparent pointer-events-none z-[3]" />
 
       {/* Navigation */}
-      <nav className="fixed top-0 w-full z-50 border-b border-white/10 bg-black/50 backdrop-blur-xl">
-        <div className="container mx-auto px-8 h-20 flex items-center justify-between">
-          <div className="flex items-center gap-3 group cursor-pointer">
-            <div className="h-8 w-8 bg-white flex items-center justify-center rounded-none rotate-45 group-hover:rotate-90 transition-transform duration-500">
-              <Zap className="text-black h-5 w-5 -rotate-45 group-hover:-rotate-90 transition-transform duration-500 fill-current" />
+      <nav className="fixed top-0 w-full z-50 border-b border-border bg-background/40 backdrop-blur-3xl">
+        <div className="container mx-auto px-10 h-24 flex items-center justify-between">
+          <div className="flex items-center gap-4 group cursor-pointer">
+            <div className="h-10 w-10 bg-primary flex items-center justify-center rounded-none rotate-45 group-hover:rotate-90 transition-all duration-700 shadow-[0_0_30px_rgba(var(--primary-rgb),0.2)]">
+              <Zap className="text-primary-foreground h-6 w-6 -rotate-45 group-hover:-rotate-90 transition-all duration-700 fill-current" />
             </div>
-            <span className="text-2xl font-black tracking-[0.2em] uppercase ml-2">TronEnergy</span>
+            <span className="text-2xl font-black tracking-[0.4em] uppercase ml-2 text-platinum">TronEnergy</span>
           </div>
-          <div className="hidden md:flex items-center gap-10">
-            {["Protocol", "Security"].map((item) => (
-              <a key={item} href="#" className="text-[10px] font-black uppercase tracking-[0.4em] text-white/40 hover:text-white transition-colors">{item}</a>
-            ))}
-            <div className="flex items-center gap-3 px-4 py-2 border border-white/10 bg-white/5">
-              <div className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Network Status: Optimal</span>
+          <div className="flex items-center gap-8 md:gap-12">
+            <div className="hidden md:flex items-center gap-12">
+              {["Protocol", "Security"].map((item) => (
+                <a key={item} href="#" className="text-[11px] font-black uppercase tracking-[0.5em] text-muted-foreground hover:text-foreground transition-all duration-500">{item}</a>
+              ))}
+            </div>
+
+            <button
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              className="h-10 w-10 border border-border flex items-center justify-center hover:bg-muted transition-all"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+
+            <div className="hidden md:flex items-center gap-4 px-6 py-2.5 border border-border bg-muted/30 backdrop-blur-md">
+              <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+              <span className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">Node: Optimal</span>
             </div>
           </div>
         </div>
@@ -162,9 +183,8 @@ export default function Home() {
                 <div className="h-1 w-1 bg-primary" />
                 <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white/60">Enterprise Energy Delegation</span>
               </div>
-              <h1 className="text-7xl md:text-8xl font-black tracking-tighter leading-[0.85] uppercase">
-                Fuel the <br />
-                <span className="text-white/20">Blockchain</span>
+              <h1 className="text-8xl md:text-9xl font-black tracking-tighter leading-[0.8] uppercase text-platinum">
+                Fuel <br /> <span className="opacity-10">The Core.</span>
               </h1>
               <p className="text-lg text-muted-foreground font-medium leading-relaxed max-w-md">
                 High-performance energy infrastructure for TRON power-users. Reduce transaction overhead by up to 92% with industrial-grade delegation.
@@ -191,14 +211,15 @@ export default function Home() {
 
           {/* Order Interface */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.99 }}
             animate={{ opacity: 1, scale: 1 }}
             className="lg:col-span-7"
           >
-            <div className="relative group p-8 lg:p-12 border border-white/10 bg-white/[0.02] backdrop-blur-3xl glow-primary">
-              <div className="absolute -top-px -left-px h-20 w-[1px] bg-gradient-to-b from-white to-transparent" />
-              <div className="absolute -top-px -left-px h-[1px] w-20 bg-gradient-to-r from-white to-transparent" />
-
+            <div className="relative group p-10 lg:p-14 glass-elite platinum-border soft-glow-white">
+              <div className="absolute top-0 right-0 p-4">
+                <div className="text-[10px] font-black text-white/10 tracking-[1em] uppercase">Protocol:Elite</div>
+              </div>
+              Aurora
               <div className="space-y-12">
                 <div className="space-y-4">
                   <div className="flex justify-between items-end">
